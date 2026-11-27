@@ -1,0 +1,94 @@
+{
+  "info": {
+    "name": "StockControl API — AV1/AV2",
+    "description": "Fluxo demonstrativo para autenticação, CRUD, movimentações e isolamento de estoque. Configure as variáveis da coleção antes de executar.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000/api" },
+    { "key": "token", "value": "" },
+    { "key": "productId", "value": "" },
+    { "key": "movementProductId", "value": "" },
+    { "key": "movementId", "value": "" },
+    { "key": "testEmail", "value": "aluno@example.com" },
+    { "key": "testPassword", "value": "SenhaSegura123" }
+  ],
+  "item": [
+    {
+      "name": "Autenticação",
+      "item": [
+        {
+          "name": "1. Cadastrar usuário",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Usuário criado (201)', () => pm.response.to.have.status(201));", "const body = pm.response.json();", "if (body.data?.token) pm.collectionVariables.set('token', body.data.token);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Aluno Demonstração\",\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"{{testPassword}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/auth/register" }
+        },
+        {
+          "name": "2. Login (salva JWT)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Login realizado', () => pm.response.to.have.status(200));", "const body = pm.response.json();", "pm.collectionVariables.set('token', body.data.token);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"{{testPassword}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/auth/login" }
+        },
+        {
+          "name": "3. Rota privada sem token (esperado 401)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/products" }
+        },
+        {
+          "name": "4. Meu perfil autenticado",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/auth/me" }
+        }
+      ]
+    },
+    {
+      "name": "Produtos",
+      "item": [
+        {
+          "name": "5. Criar produto de demonstração",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Produto criado (201)', () => pm.response.to.have.status(201));", "const body = pm.response.json();", "if (body.data?.id) { pm.collectionVariables.set('productId', body.data.id); pm.collectionVariables.set('movementProductId', body.data.id); }"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Produto de demonstração\",\n  \"description\": \"Criado para o teste do projeto\",\n  \"category\": \"Geral\",\n  \"sku\": \"DEMO-001\",\n  \"purchasePrice\": 10.5,\n  \"salePrice\": 19.9,\n  \"quantity\": 0,\n  \"minimumStock\": 2\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/products" }
+        },
+        { "name": "6. Listar produtos", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/products" } },
+        { "name": "7. Consultar produto", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/products/{{productId}}" } },
+        {
+          "name": "8. Editar produto",
+          "request": { "method": "PUT", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"description\": \"Descrição atualizada pela coleção Postman\",\n  \"salePrice\": 21.9\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/products/{{productId}}" }
+        }
+      ]
+    },
+    {
+      "name": "Movimentações",
+      "item": [
+        {
+          "name": "9. Registrar entrada de 10 unidades",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Entrada registrada', () => pm.response.to.have.status(201));", "const body = pm.response.json();", "if (body.data?.id) pm.collectionVariables.set('movementId', body.data.id);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"productId\": \"{{movementProductId}}\",\n  \"type\": \"ENTRADA\",\n  \"quantity\": 10,\n  \"note\": \"Reposição de demonstração\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/movements" }
+        },
+        { "name": "10. Registrar saída válida de 3", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"productId\": \"{{movementProductId}}\",\n  \"type\": \"SAIDA\",\n  \"quantity\": 3,\n  \"note\": \"Saída válida para demonstração\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/movements" } },
+        {
+          "name": "11. Tentar saída maior que o estoque (esperado 400)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Estoque insuficiente é bloqueado (400)', () => pm.response.to.have.status(400));"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"productId\": \"{{movementProductId}}\",\n  \"type\": \"SAIDA\",\n  \"quantity\": 999999,\n  \"note\": \"Teste de bloqueio de saldo\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/movements" }
+        },
+        { "name": "12. Consultar histórico", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/movements" } },
+        { "name": "13. Dashboard", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/dashboard" } }
+      ]
+    },
+    {
+      "name": "Isolamento entre usuários",
+      "item": [
+        {
+          "name": "Criar segunda conta (salva token separado)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Segunda conta criada', () => pm.response.to.have.status(201));", "const body = pm.response.json();", "if (body.data?.token) pm.collectionVariables.set('otherToken', body.data.token);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Outro usuário\",\n  \"email\": \"outro-aluno@example.com\",\n  \"password\": \"OutraSenhaSegura123\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/auth/register" }
+        },
+        {
+          "name": "Tentar acessar produto da primeira conta (esperado 404)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Produto de outra conta não é revelado (404)', () => pm.response.to.have.status(404));"] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{otherToken}}" }], "url": "{{baseUrl}}/products/{{productId}}" }
+        }
+      ]
+    },
+    {
+      "name": "Limpeza (execute por último)",
+      "item": [{ "name": "Excluir produto de demonstração", "request": { "method": "DELETE", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/products/{{productId}}" } }]
+    }
+  ]
+}
