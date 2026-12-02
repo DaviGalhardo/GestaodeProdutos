@@ -159,12 +159,13 @@ A coleção não inclui usuários nem credenciais reais; edite os dados de exemp
 
 ## Deploy
 
-O projeto está preparado, mas não está publicado. Para deploy, configure um serviço hospedado compatível com MySQL/MariaDB, publique o backend Node no Render e o frontend estático no Vercel. O XAMPP local não deve ser exposto diretamente à internet.
+O frontend estático pode ser publicado no Netlify; a API Node e o banco MySQL/MariaDB precisam ficar em serviços hospedados separados. O arquivo `netlify.toml` configura o build do frontend e o redirecionamento das rotas do React Router. O XAMPP local não deve ser exposto diretamente à internet.
 
-- Backend: configure `DATABASE_URL`, `JWT_SECRET` forte, `JWT_EXPIRES_IN`, `NODE_ENV=production`, `PORT` (fornecida pelo Render) e `FRONTEND_URL` com a URL real do frontend. Build: `npm install && npm run db:generate && npm run build`; start: `npm start`; aplique migrations com `npm run db:deploy` durante a etapa de deploy.
-- Frontend: diretório raiz de build `frontend`, comando `npm run build`, diretório publicado `dist` e variável `VITE_API_URL` com URL pública da API terminando em `/api`.
-- Atualize CORS no backend com o domínio final do frontend. Não comite `.env` nem exponha segredos no frontend.
-- As contas de hospedagem, URL pública, credenciais e banco remoto precisam ser fornecidos/configurados pelo responsável pelo deploy; nenhum deploy foi realizado nesta implementação.
+- Netlify: conecte o repositório GitHub. A configuração está em `netlify.toml` (base `frontend`, comando `npm run build`, publicação `dist`). Em **Site configuration → Environment variables**, defina `VITE_API_URL` com a URL pública da API terminando em `/api`, por exemplo `https://sua-api.example.com/api`, e faça um novo deploy.
+- Backend: publique o Node/Express em um serviço compatível e configure `DATABASE_URL` apontando para um banco MySQL/MariaDB hospedado, `JWT_SECRET` forte, `JWT_EXPIRES_IN`, `NODE_ENV=production`, `PORT` (fornecida pelo serviço) e `FRONTEND_URL` com o domínio Netlify. Build: `npm install && npm run db:generate && npm run build`; start: `npm start`; aplique migrations com `npm run db:deploy` durante a etapa de deploy.
+- Atualize `FRONTEND_URL` no backend com a origem final do Netlify para permitir CORS. Não comite `.env`, dumps com dados reais nem exponha segredos no frontend.
+- O arquivo `backend/prisma/create-xampp-database.sql` apenas cria um banco vazio; o esquema das tabelas é aplicado pela migration em `backend/prisma/migrations/`. Um dump exportado do XAMPP não configura o banco hospedado automaticamente.
+- As contas de hospedagem, URLs públicas, credenciais e banco remoto precisam ser configurados pelo responsável pelo deploy; nenhum deploy foi realizado nesta implementação.
 
 ## Fontes externas
 
